@@ -4,6 +4,7 @@ import AgentIcon from '../ui/AgentIcon.jsx'
 import Button from '../ui/Button.jsx'
 import { shortName } from '../drawer/shortName.js'
 import Empty from './Empty.jsx'
+import { spotlightProps } from './spotlightProps.js'
 
 function ApprovalCard({ item }) {
   const { actions, graph } = useBrain()
@@ -11,7 +12,7 @@ function ApprovalCard({ item }) {
   const group = graph.byId[item.agentId]
 
   return (
-    <li className="rounded-lg border border-line bg-card p-2.5">
+    <li {...spotlightProps(actions, item.agentId)} className="rounded-lg border border-line bg-card p-2.5">
       <div className="flex items-start gap-2">
         <AgentIcon id={item.agentId} className="mt-0.5" style={{ color: group.color }} />
         <div className="min-w-0 flex-1">

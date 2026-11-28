@@ -41,7 +41,6 @@ export default function ControlPanel() {
   const layout = useBrainState((s) => s.layout)
   const running = useBrainState((s) => s.running)
   const settings = useBrainState((s) => s.settings)
-  const tall = useBrainState((s) => s.panels.menu.height !== null)
   useShortcuts(searchRef)
 
   return (
@@ -50,7 +49,7 @@ export default function ControlPanel() {
         type="button"
         aria-expanded={open}
         onClick={() => actions.setSidePanel(open ? null : 'menu')}
-        className="fixed top-4 right-4 z-5 cursor-pointer rounded-[3px] border-[1.5px] border-accent bg-field px-3 py-1.75 text-[14px] font-semibold tracking-[0.14em] hover:bg-[#15161f] max-md:top-17"
+        className="fixed top-4 right-4 z-7 cursor-pointer rounded-[3px] border-[1.5px] border-accent bg-field px-3 py-1.75 text-[14px] font-semibold tracking-[0.14em] hover:bg-[#15161f] max-md:top-17"
       >
         ≡ MENU
       </button>
@@ -60,8 +59,8 @@ export default function ControlPanel() {
         id="menu"
         corner="bottom-left"
         label="Resize Menu"
-        // a height the user chose may go further down than the automatic one
-        className={`fixed top-15 right-4 z-7 max-md:top-28 max-md:left-3 max-md:max-h-[calc(100dvh-128px)] ${tall ? 'max-h-[calc(100dvh-72px)]' : 'max-h-[calc(100dvh-170px)]'} ${open ? '' : 'hidden!'}`}
+        // in the column the menu gives up its height first, so the event stream keeps its own
+        className={`pointer-events-auto relative min-h-40 shrink-[999] ${open ? '' : 'hidden!'}`}
       >
         <Box as="aside" className="min-h-0 flex-1 overflow-auto p-4 pb-6 text-[14.5px]">
         <SearchBox inputRef={searchRef} />

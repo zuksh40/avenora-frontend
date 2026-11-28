@@ -7,9 +7,9 @@ export default function EventFeed() {
   const running = useBrainState((s) => s.running)
 
   return (
-    <ResizablePanel id="feed" corner="top-right" label="Resize Event stream" className="pointer-events-auto relative mt-auto min-h-24 shrink max-md:hidden">
+    <ResizablePanel id="feed" corner="top-left" label="Resize Event stream" className="pointer-events-auto relative mt-auto min-h-24 shrink max-md:hidden">
       <Box className="flex min-h-0 flex-1 flex-col px-3 py-2.5 text-[14px]">
-        <div className="mb-1.5 flex flex-none items-center justify-between pr-3 text-[12px] font-medium tracking-[0.12em] text-mute uppercase">
+        <div className="mb-1.5 flex flex-none items-center justify-between pl-3 text-[12px] font-medium tracking-[0.12em] text-mute uppercase">
           <span>Event stream</span>
           <span className={`flex items-center gap-1.25 ${running ? 'text-live' : ''}`}>
             <i className={`size-1.5 rounded-full bg-current ${running ? 'animate-blink' : ''}`} />

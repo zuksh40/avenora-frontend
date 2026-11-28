@@ -20,6 +20,13 @@
 
   --animate-blink: blink 1.4s infinite;
   --animate-rise: rise 0.35s;
+  --animate-countdown: countdown linear forwards;
+
+  @keyframes countdown {
+    to {
+      transform: scaleX(0);
+    }
+  }
 
   @keyframes blink {
     50% {

@@ -4,7 +4,7 @@ import INBOX from '../config/inbox-widgets.json'
 import { FLOWS, FLOW_TYPES } from '../data/flows.js'
 import { DECISIONS } from '../data/scenarios.js'
 import { createForces } from './forces.js'
-import { clamp, hitTest, isVisible } from './geometry.js'
+import { clamp, hitTest, hubRadius, isVisible } from './geometry.js'
 import { buildGraph } from './graph.js'
 import { bindPointer } from './interaction.js'
 import { applyLayout, layoutCircle, measureExtent } from './layouts.js'
@@ -13,17 +13,21 @@ import { findMatches, rankResults } from './search.js'
 import { render } from './renderer.js'
 import { bakeSettings, loadSettings } from './settings.js'
 import { createSimulation } from './simulation.js'
-import { applyWidths, clampHeight, clampWidth, leftWidth, loadSizes, panelsFor, saveSizes } from './sizes.js'
+import { applyWidths, clampHeight, clampWidth, leftWidth, loadSizes, panelsFor, rightWidth, saveSizes } from './sizes.js'
 import { createStore } from './store.js'
 
 const FEED_LIMIT = 30 // how many show depends on the height of the event stream panel
 // room taken by a panel = its width plus these margins
 const DRAWER_GAP = 32
 const PANEL_GAP = 24
+const FEED_MARGIN = 44 // the space under the event stream, plus some air above it
 const WIDE_SCREEN = 1500
 const MAX_FOCUS_ZOOM = 3.5
 const NARROW_SCREEN = 760
 const KPI_SCREEN = 1180 // from this width the key numbers sit above the graph
+const CARD_SWITCH_DELAY = 220 // so crossing another icon on the way to the card doesn't swap it
+const CARD_CLOSE_DELAY = 300 // time to move the pointer from an icon into its card
+const UNDO_MS = 6000
 
 const KIND_LABEL = { fn: 'Key function', in: 'Input', out: 'Output', rec: 'Record' }
 const TYPE_LABEL = { source: 'Lead source', tool: 'External system', store: 'Data store', human: 'Human workspace', stage: 'Lifecycle stage' }
@@ -46,7 +50,7 @@ export function createBrain() {
   const flowOn = Object.fromEntries(Object.keys(FLOW_TYPES).map((k) => [k, true]))
 
   const view = { x: 0, y: 0, k: 1 }
-  const scene = { layout: settings.layout, focusGroup: null, focusSet: new Set(), hovered: null, pinned: null }
+  const scene = { layout: settings.layout, focusGroup: null, focusSet: new Set(), hovered: null, pinned: null, spotlight: null }
   const screen = { width: window.innerWidth, height: window.innerHeight, dpr: 1 }
   const rotation = { memory: 0, data: 0, lifecycle: 0, humans: 0, ext: 0 }
   let previousLayout = scene.layout
@@ -57,6 +61,10 @@ export function createBrain() {
   let feedId = 0
   let itemId = 0
   let alertCounts = {}
+  let approvalCounts = {}
+  let cardTimer = null
+  let cardNext // what the running timer will show: an agent id, or null to close
+  const pending = new Map() // answers that can still be undone
   let running = true
   let sizes = loadSizes() // only what the user changed
   const currentPanels = () => panelsFor(sizes, screen.width, screen.width <= NARROW_SCREEN)
@@ -84,6 +92,8 @@ export function createBrain() {
     flashingStages: {},
     eventCounts: {},
     tooltip: null,
+    card: null, // the agent card opened by hovering: { agentId, x, y, r }
+    undos: [],
     toast: null,
   })
 
@@ -108,12 +118,17 @@ export function createBrain() {
   }
 
   /* ── inbox: Guardian alerts and decisions waiting for a person ── */
+  const countByAgent = (items) =>
+    items.reduce((counts, item) => ({ ...counts, [item.agentId]: (counts[item.agentId] ?? 0) + 1 }), {})
+
   function setAlerts(alerts) {
-    alertCounts = {}
-    alerts.forEach((a) => {
-      alertCounts[a.agentId] = (alertCounts[a.agentId] ?? 0) + 1
-    })
+    alertCounts = countByAgent(alerts)
     store.set({ alerts })
+  }
+
+  function setApprovals(approvals) {
+    approvalCounts = countByAgent(approvals)
+    store.set({ approvals })
   }
 
   // a repeat of an open alert bumps its counter instead of adding a row
@@ -126,9 +141,34 @@ export function createBrain() {
 
   function addApproval(decision) {
     const waiting = store.get().approvals
-    if (waiting.some((a) => a.title === decision.title)) return false
-    store.set({ approvals: [...waiting, { ...decision, id: ++itemId, time: now() }] })
+    // an answer that can still be undone counts as waiting too
+    const answering = [...pending.values()].some((p) => p.title === decision.title)
+    if (answering || waiting.some((a) => a.title === decision.title)) return false
+    setApprovals([...waiting, { ...decision, id: ++itemId, time: now() }])
     return true
+  }
+
+  /* ── undo: an answer only takes effect once the time to take it back is over ── */
+  const removeUndo = (id) => store.set({ undos: store.get().undos.filter((u) => u.id !== id) })
+
+  function defer(label, { title, commit, restore }) {
+    const id = ++itemId
+    const timer = setTimeout(() => {
+      pending.delete(id)
+      removeUndo(id)
+      commit?.()
+    }, UNDO_MS)
+    pending.set(id, { timer, title, restore })
+    store.set({ undos: [...store.get().undos, { id, label, duration: UNDO_MS }] })
+  }
+
+  function undo(id) {
+    const entry = pending.get(id)
+    if (!entry) return
+    clearTimeout(entry.timer)
+    pending.delete(id)
+    removeUndo(id)
+    entry.restore()
   }
 
   function onStage(index, stages) {
@@ -157,6 +197,7 @@ export function createBrain() {
   const forces = createForces(graph, settings)
 
   function relayout() {
+    closeCard() // the icons are about to move
     scene.focusSet = applyLayout(graph, scene.layout, scene.focusGroup)
     const filter = scene.layout === 'focus' ? (n) => isVisible(scene, n) : () => true
     extent = measureExtent(graph.nodes, scene.layout, filter)
@@ -166,6 +207,9 @@ export function createBrain() {
 
   const panelWidth = () => (store.get().sidePanel && screen.width > NARROW_SCREEN ? store.get().panels.menu.width + PANEL_GAP : 0)
   const drawerSpace = () => store.get().panels.drawer.width + DRAWER_GAP
+  const hasColumns = () => screen.width >= INBOX.dock.minScreen
+  // the event stream stays on the right even when the menu is closed
+  const rightSpace = () => Math.max(panelWidth(), hasColumns() ? rightWidth(store.get().panels) + PANEL_GAP : 0)
 
   function refreshPanels() {
     const panels = currentPanels()
@@ -196,11 +240,13 @@ export function createBrain() {
 
   function fitTarget() {
     const inFocus = scene.layout === 'focus'
-    const dockSpace = screen.width >= INBOX.dock.minScreen ? leftWidth(store.get().panels) + PANEL_GAP : 0
+    const dockSpace = hasColumns() ? leftWidth(store.get().panels) + PANEL_GAP : 0
     const left = inFocus ? drawerSpace() : dockSpace
-    const right = inFocus || scene.layout === 'brain' ? panelWidth() : 0
+    // the focus view spreads sideways, so it only keeps clear of the event stream at the bottom
+    const right = inFocus ? panelWidth() : scene.layout === 'brain' ? rightSpace() : 0
     const top = screen.width >= KPI_SCREEN ? 88 : 60
-    const bottom = scene.layout === 'force' ? 20 : 144
+    const streamTop = inFocus && hasColumns() && !panelWidth() ? store.get().panels.feed.height + FEED_MARGIN : 0
+    const bottom = scene.layout === 'force' ? 20 : Math.max(144, streamTop)
     const w = screen.width - left - right
     const h = screen.height - top - bottom
     const k = Math.max(0.05, Math.min(w / (2 * extent.x), h / (2 * extent.y)))
@@ -249,6 +295,7 @@ export function createBrain() {
   function enterFocus(id) {
     const group = graph.byId[id]
     if (!group) return
+    scene.spotlight = null
     if (scene.layout !== 'focus') {
       previousLayout = scene.layout
       // on smaller screens the drawer and the menu together would squeeze the graph
@@ -338,6 +385,15 @@ export function createBrain() {
       })
     },
     openResult,
+    undo,
+    closeCard,
+    keepCard: stopCardTimer,
+    releaseCard: () => scheduleCard(null),
+    /* lights up an agent on the graph while its row is pointed at in a list */
+    spotlight(id) {
+      scene.spotlight = id ? graph.byId[id] : null
+      scene.hovered = restingHover()
+    },
     resizePanel,
     resetPanel,
     resetSizes,
@@ -356,11 +412,28 @@ export function createBrain() {
     resolveApproval(id, approved) {
       const item = store.get().approvals.find((a) => a.id === id)
       if (!item) return
-      store.set({ approvals: store.get().approvals.filter((a) => a !== item) })
-      simulation.answerDecision(item, approved)
+      setApprovals(store.get().approvals.filter((a) => a !== item))
+      actions.spotlight(null) // the row under the pointer is gone
+      defer(`${approved ? 'Approved' : 'Rejected'}: ${item.title}`, {
+        title: item.title,
+        commit: () => simulation.answerDecision(item, approved),
+        restore: () => setApprovals([...store.get().approvals, item].sort((a, b) => a.id - b.id)),
+      })
     },
     dismissAlert(id) {
-      setAlerts(store.get().alerts.filter((a) => a.id !== id))
+      const alert = store.get().alerts.find((a) => a.id === id)
+      if (!alert) return
+      setAlerts(store.get().alerts.filter((a) => a !== alert))
+      actions.spotlight(null)
+      defer(`Handled: ${alert.text}`, {
+        // the same alert may have come back in the meantime, so the two are merged
+        restore() {
+          const open = store.get().alerts
+          const repeat = open.find((a) => a.text === alert.text)
+          const entry = repeat ? { ...repeat, times: repeat.times + alert.times } : alert
+          setAlerts([entry, ...open.filter((a) => a !== repeat)])
+        },
+      })
     },
     async bake() {
       toast(await bakeSettings(settings))
@@ -371,7 +444,7 @@ export function createBrain() {
   function updatePositions(dt) {
     const isRings = scene.layout === 'rings'
     if (isRings) {
-      const spin = settings.spin * dt
+      const spin = store.get().card ? 0 : settings.spin * dt // hold still under an open card
       rotation.memory += spin * 0.2
       rotation.data -= spin * 0.5
       rotation.lifecycle += spin * 0.32
@@ -418,28 +491,80 @@ export function createBrain() {
   /* ── pointer ── */
   const pick = (x, y) => hitTest(graph, scene, view, settings.size / 0.12, x, y)
 
+  function restingHover() {
+    const { card } = store.get()
+    if (card) return graph.byId[card.agentId].hub
+    return scene.spotlight?.hub ?? null
+  }
+
   function hideTooltip() {
-    scene.hovered = null
+    scene.hovered = restingHover()
     if (store.get().tooltip) store.set({ tooltip: null })
+  }
+
+  /* ── agent card: stays open while the pointer is on its icon or on the card itself ── */
+  function stopCardTimer() {
+    clearTimeout(cardTimer)
+    cardNext = undefined
+  }
+
+  function showCard(agentId) {
+    stopCardTimer()
+    const group = graph.byId[agentId]
+    const { x, y } = group.hub
+    store.set({ card: { agentId, x: x * view.k + view.x, y: y * view.k + view.y, r: hubRadius(scene, group) * view.k } })
+    scene.hovered = group.hub
+  }
+
+  function closeCard() {
+    stopCardTimer()
+    if (!store.get().card) return
+    store.set({ card: null })
+    scene.hovered = restingHover()
+  }
+
+  function scheduleCard(agentId) {
+    const { card } = store.get()
+    if (!card) {
+      if (agentId) showCard(agentId)
+      return
+    }
+    if (card.agentId === agentId) return stopCardTimer()
+    if (cardNext === agentId) return // already counting down; moving the pointer must not restart it
+    stopCardTimer()
+    cardNext = agentId
+    cardTimer = setTimeout(() => (agentId ? showCard(agentId) : closeCard()), agentId ? CARD_SWITCH_DELAY : CARD_CLOSE_DELAY)
   }
 
   const pointer = {
     getZoom: () => view.k,
+    /* Returns true when a click here would open something. */
     hover(x, y) {
       const node = pick(x, y)
-      if (!node) return hideTooltip()
-      scene.hovered = node
-      const agentId = node.type === 'hub' && node.group.kind === 'agent' ? node.group.id : null
-      store.set({ tooltip: { x, y, agentId, name: node.name, detail: describe(node) } })
+      const agentId = node?.type === 'hub' && node.group.kind === 'agent' ? node.group.id : null
+      scheduleCard(agentId)
+      if (!node || agentId) {
+        hideTooltip()
+        if (node) scene.hovered = node
+      } else {
+        scene.hovered = node
+        store.set({ tooltip: { x, y, name: node.name, detail: describe(node) } })
+      }
+      return Boolean(node?.group)
     },
-    leave: hideTooltip,
+    leave() {
+      hideTooltip()
+      scheduleCard(null) // cancelled if the pointer went into the card
+    },
     pan(dx, dy) {
+      closeCard()
       view.x += dx
       view.y += dy
       autoFit = false
       flyTarget = null
     },
     zoom(x, y, factor) {
+      closeCard()
       const k = clamp(view.k * factor, 0.2, scene.layout === 'focus' ? MAX_FOCUS_ZOOM : 14)
       const ratio = k / view.k
       view.x = x - (x - view.x) * ratio
@@ -452,6 +577,7 @@ export function createBrain() {
       autoFit = true
     },
     click(x, y) {
+      closeCard()
       const node = pick(x, y)
       if (!node) return
       if (scene.layout === 'focus' && node.group === scene.focusGroup && node.type !== 'hub') scene.pinned = node
@@ -472,6 +598,7 @@ export function createBrain() {
       canvas.width = Math.floor(screen.width * screen.dpr)
       canvas.height = Math.floor(screen.height * screen.dpr)
       refreshPanels()
+      closeCard()
       autoFit = true
     }
     resize()
@@ -485,7 +612,7 @@ export function createBrain() {
       updateCamera(dt)
       if (running) simulation.update(dt * settings.speed)
       render({
-        ctx, graph, scene, view, settings, flowOn, matches, dt, alertCounts,
+        ctx, graph, scene, view, settings, flowOn, matches, dt, alertCounts, approvalCounts,
         width: screen.width, height: screen.height, dpr: screen.dpr,
         sizeScale: settings.size / 0.12,
         particles: simulation.particles,

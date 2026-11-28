@@ -71,7 +71,7 @@ export default function AgentDetails({ group }) {
         )}
         <Note className="mt-2 mb-1.25">Data layer</Note>
         <Chips items={DATA_OF[group.id]} />
-        <Note className="mt-1.5">Mapping inferred from the Treescura groupings, edit in data/relations.js.</Note>
+        <Note className="mt-1.5">Mapping inferred from the Avenora groupings, edit in data/relations.js.</Note>
       </Section>
 
       <Section title="How it runs · derived SOP">

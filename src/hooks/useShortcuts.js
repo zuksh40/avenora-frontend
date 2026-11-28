@@ -19,6 +19,7 @@ export function useShortcuts(searchRef) {
       } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement?.tagName !== 'INPUT') {
         actions.stepAgent(e.key === 'ArrowRight' ? 1 : -1)
       } else if (e.key === 'Escape') {
+        actions.closeCard()
         actions.search('')
         searchRef.current?.blur()
         actions.exitFocus()

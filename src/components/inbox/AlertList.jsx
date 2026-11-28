@@ -3,6 +3,7 @@ import { useBrain, useBrainState } from '../../hooks/useBrain.js'
 import AgentIcon from '../ui/AgentIcon.jsx'
 import { shortName } from '../drawer/shortName.js'
 import Empty from './Empty.jsx'
+import { spotlightProps } from './spotlightProps.js'
 
 const SEVERITY = CONFIG.severity
 
@@ -19,7 +20,7 @@ export default function AlertList({ emptyText }) {
         const group = graph.byId[alert.agentId]
         const severity = SEVERITY[alert.severity]
         return (
-          <li key={alert.id} className="overflow-hidden rounded-lg border border-line bg-card">
+          <li key={alert.id} {...spotlightProps(actions, alert.agentId)} className="overflow-hidden rounded-lg border border-line bg-card">
             <button type="button" onClick={() => actions.enterFocus(alert.agentId)} className="block w-full cursor-pointer p-2.5 text-left hover:bg-hover">
               <span className="flex items-center gap-2">
                 <span className={`rounded px-1.5 text-[11px] leading-5 font-semibold tracking-[0.08em] ${severity.className}`}>{severity.label}</span>

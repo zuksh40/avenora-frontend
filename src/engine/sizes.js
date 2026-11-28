@@ -45,11 +45,12 @@ export function panelsFor(sizes, screenWidth, isPhone) {
   )
 }
 
-/* The widest panel in the left column. */
-export const leftWidth = (panels) => Math.max(panels.approvals.width, panels.alerts.width, panels.feed.width)
+/* The widest panel in each column. */
+export const leftWidth = (panels) => Math.max(panels.approvals.width, panels.alerts.width)
+export const rightWidth = (panels) => Math.max(panels.menu.width, panels.feed.width)
 
 /* Other components position themselves around the panels through these CSS variables. */
 export function applyWidths(panels) {
-  const widths = { left: leftWidth(panels), menu: panels.menu.width, drawer: panels.drawer.width }
+  const widths = { left: leftWidth(panels), right: rightWidth(panels), menu: panels.menu.width, drawer: panels.drawer.width }
   Object.entries(widths).forEach(([name, value]) => document.documentElement.style.setProperty(`--${name}-width`, `${value}px`))
 }

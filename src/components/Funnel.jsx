@@ -14,9 +14,9 @@ export default function Funnel() {
 
   const { steps, worst } = analyseFunnel(counts)
 
-  /* Sits to the right of the event feed so the two never overlap. */
+  /* Sits between the two columns so it never overlaps them. */
   return (
-    <div className="pointer-events-none fixed right-4 bottom-8.5 left-[calc(var(--left-width)+32px)] z-6 flex justify-center max-[1280px]:hidden">
+    <div className="pointer-events-none fixed right-[calc(var(--right-width)+32px)] bottom-8.5 left-[calc(var(--left-width)+32px)] z-6 flex justify-center max-[1280px]:hidden">
       <Box className="pointer-events-auto relative w-full max-w-240 px-2 py-1.5">
         {selected !== null && <StageDetails index={selected} steps={steps} isWorst={selected === worst} onClose={() => setSelected(null)} />}
 
@@ -33,7 +33,7 @@ export default function Funnel() {
               {i > 0 && (
                 <span
                   title={`${step.fromPrevious}% of ${STAGES[i - 1]} reach ${STAGES[i]}`}
-                  className={`flex w-9 flex-none flex-col items-center justify-center text-[11px] leading-tight tabular-nums ${i === worst ? 'font-semibold text-red-400' : 'text-dim'}`}
+                  className={`flex w-9 flex-none max-[1500px]:w-5 max-[1400px]:hidden flex-col items-center justify-center text-[11px] leading-tight tabular-nums ${i === worst ? 'font-semibold text-red-400' : 'text-dim'}`}
                 >
                   {step.fromPrevious}%<span aria-hidden="true">›</span>
                 </span>
@@ -45,7 +45,7 @@ export default function Funnel() {
                 className={`flex min-w-0 flex-1 cursor-pointer flex-col items-center rounded-md border border-transparent px-0.5 py-0.5 transition-transform duration-250 hover:bg-white/5 aria-expanded:border-white/40 ${i === worst ? 'bg-red-500/10' : ''} ${flashing[i] ? '-translate-y-0.75' : ''}`}
               >
                 <b className={`text-lg leading-6 font-semibold tabular-nums ${flashing[i] ? 'text-accent' : ''}`}>{step.count}</b>
-                <small className="text-center text-[11px] leading-tight text-mute">{STAGES[i]}</small>
+                <small className="text-center text-[11px] leading-tight text-mute max-[1500px]:text-[10px]">{STAGES[i]}</small>
               </button>
             </Fragment>
           ))}

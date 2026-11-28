@@ -1,4 +1,4 @@
-/* System definition (from the Treescura 002 map).
+/* System definition (from the Avenora map).
    `rec` is a demo record generator — replace it with live data from the backend. */
 
 export const AUTH_LEVELS = [

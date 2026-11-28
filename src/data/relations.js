@@ -1,4 +1,4 @@
-/* Mapping inferred from the Treescura groupings. */
+/* Mapping inferred from the Avenora groupings. */
 export const HUMAN_OF = {
   conductor: 'Executive (MD)', marketing: 'Salesperson', sales: 'Salesperson',
   inventory: 'Operations Team', ops: 'Operations Team', finance: 'Finance Team',

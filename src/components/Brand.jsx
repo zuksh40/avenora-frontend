@@ -7,7 +7,7 @@ export default function Brand() {
           <circle cx="12" cy="12" r="2.6" className="fill-accent stroke-none" />
         </svg>
         <h1>
-          TREESCURA 002 <span className="font-light text-soft">AGENT BRAIN</span>
+          AVENORA <span className="font-light text-soft">AGENT BRAIN</span>
         </h1>
       </div>
       <p className="mt-1.25 text-[13px] font-medium tracking-[0.08em] text-accent">

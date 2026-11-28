@@ -7,5 +7,5 @@ export default function BrainCanvas() {
 
   useEffect(() => attach(ref.current), [attach])
 
-  return <canvas ref={ref} className="fixed inset-0 block size-full cursor-grab touch-none data-dragging:cursor-grabbing" />
+  return <canvas ref={ref} className="fixed inset-0 block size-full touch-none data-pointer:cursor-pointer data-dragging:cursor-grabbing!" />
 }

@@ -1,13 +1,12 @@
 import CONFIG from '../../config/inbox-widgets.json'
 import { useBrainState } from '../../hooks/useBrain.js'
-import EventFeed from '../EventFeed.jsx'
 import AlertList from './AlertList.jsx'
 import ApprovalList from './ApprovalList.jsx'
 import Widget from './Widget.jsx'
 
 const LISTS = { approvals: ApprovalList, alerts: AlertList }
 
-/* The left column: everything that needs a person, with the event stream at the bottom.
+/* The left column: everything that needs a person.
    One column means a panel that grows pushes the others instead of covering them.
    The agent drawer takes this spot in focus view. */
 export default function InboxDock() {
@@ -30,7 +29,6 @@ export default function InboxDock() {
           </Widget>
         )
       })}
-      <EventFeed />
     </div>
   )
 }

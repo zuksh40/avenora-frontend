@@ -5,7 +5,7 @@ import CONFIG from '../../config/panel-sizes.json'
 const CORNERS = {
   'bottom-right': { x: 1, y: 1, place: 'right-0 bottom-0 cursor-nwse-resize', turn: '' },
   'bottom-left': { x: -1, y: 1, place: 'left-0 bottom-0 cursor-nesw-resize', turn: 'rotate-90' },
-  'top-right': { x: 1, y: -1, place: 'right-0 top-0 cursor-nesw-resize', turn: '-rotate-90' },
+  'top-left': { x: -1, y: -1, place: 'left-0 top-0 cursor-nwse-resize', turn: 'rotate-180' },
 }
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }

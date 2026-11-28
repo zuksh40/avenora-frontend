@@ -16,13 +16,13 @@ export function bindPointer(canvas, handlers) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     dragged = 0
     if (pointers.size === 2) pinch = { distance: distance(), k: handlers.getZoom() }
-    canvas.dataset.dragging = 'true'
   })
 
   on('pointermove', (e) => {
     const p = pointers.get(e.pointerId)
     if (!p) {
-      handlers.hover(e.clientX, e.clientY)
+      // the hand shows only over something a click would open
+      canvas.toggleAttribute('data-pointer', Boolean(handlers.hover(e.clientX, e.clientY)))
       return
     }
     const dx = e.clientX - p.x
@@ -31,7 +31,10 @@ export function bindPointer(canvas, handlers) {
     p.y = e.clientY
     if (pointers.size === 1) {
       dragged += Math.abs(dx) + Math.abs(dy)
-      if (dragged > 3) handlers.pan(dx, dy)
+      if (dragged > 3) {
+        canvas.dataset.dragging = 'true' // only once it really moves, so a click keeps its cursor
+        handlers.pan(dx, dy)
+      }
     } else if (pointers.size === 2 && pinch) {
       const [a, b] = [...pointers.values()]
       const factor = (pinch.k * distance()) / pinch.distance / handlers.getZoom()
@@ -49,7 +52,10 @@ export function bindPointer(canvas, handlers) {
   }
   on('pointerup', release)
   on('pointercancel', release)
-  on('pointerleave', () => handlers.leave())
+  on('pointerleave', () => {
+    canvas.removeAttribute('data-pointer')
+    handlers.leave()
+  })
   on('wheel', (e) => {
     e.preventDefault()
     handlers.zoom(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015))

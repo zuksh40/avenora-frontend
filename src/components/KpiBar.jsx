@@ -13,7 +13,7 @@ function Tile({ label, value, tone = '', onClick }) {
       className={`pointer-events-auto min-w-0 flex-1 px-3 py-1.5 text-left ${onClick ? 'cursor-pointer hover:border-white/30' : ''}`}
     >
       <b className={`block text-[21px] leading-7 font-semibold tabular-nums ${tone}`}>{value}</b>
-      <small className="block truncate text-[11px] tracking-[0.1em] text-mute uppercase">{label}</small>
+      <small className="block text-[11px] leading-tight tracking-[0.06em] text-mute uppercase">{label}</small>
     </Box>
   )
 }

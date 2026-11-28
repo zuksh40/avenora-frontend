@@ -381,25 +381,44 @@ function drawHubs(f) {
   }
 }
 
-/* A red counter on every agent that has open Guardian alerts. */
-function drawAlertBadges(f) {
-  const { ctx, graph, scene, k, labels, alertCounts } = f
-  for (const [id, count] of Object.entries(alertCounts)) {
+/* Counters on the agents: open Guardian alerts top right in red,
+   waiting approvals top left in orange. */
+function drawBadges(f, counts, side, fill, textColor) {
+  const { ctx, graph, scene, k, labels } = f
+  for (const [id, count] of Object.entries(counts)) {
     if (scene.layout === 'focus' && !scene.focusSet.has(id)) continue
     const group = graph.byId[id]
-    const offset = hubRadius(scene, group) * 0.74
-    const x = group.hub.x + offset
+    // never so close that the two badges cover a small icon
+    const offset = Math.max(hubRadius(scene, group) * 0.74, 11 / k)
+    const x = group.hub.x + offset * side
     const y = group.hub.y - offset
     const radius = 9.5 / Math.max(0.8, Math.min(k, 1.4))
     ctx.globalAlpha = 1
     circle(ctx, x, y, radius)
-    ctx.fillStyle = '#ef4444'
+    ctx.fillStyle = fill
     ctx.fill()
     ctx.lineWidth = 2 / k
     ctx.strokeStyle = '#fff'
     ctx.stroke()
-    labels.push({ x, y, t: String(count), c: '#fff', s: 11, w: 2, mid: true })
+    labels.push({ x, y, t: String(count), c: textColor, s: 11, w: 2, mid: true })
   }
+}
+
+/* Pulsing rings around the agent whose row is pointed at in a list. */
+function drawSpotlight(f) {
+  const { ctx, scene, k } = f
+  const group = scene.spotlight
+  if (!group || scene.layout === 'focus') return
+  const wave = (performance.now() % 1100) / 1100
+  const radius = hubRadius(scene, group) + 8 / k
+  ctx.strokeStyle = group.color
+  ctx.lineWidth = 2.5 / k
+  for (const [grow, alpha] of [[0, 0.95], [wave * 22, 1 - wave]]) {
+    circle(ctx, group.hub.x, group.hub.y, radius + grow / k)
+    ctx.globalAlpha = alpha
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
 }
 
 function drawCenter(f) {
@@ -527,7 +546,9 @@ export function render(frame) {
   drawFolders(f)
   drawPinned(f)
   drawHubs(f)
-  drawAlertBadges(f)
+  drawSpotlight(f)
+  drawBadges(f, f.alertCounts, 1, '#ef4444', '#fff')
+  drawBadges(f, f.approvalCounts, -1, '#fb923c', '#0b0c12')
   drawCenter(f)
   drawParticles(f)
   drawLabels(f)
