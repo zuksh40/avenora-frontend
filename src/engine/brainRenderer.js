@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { agentIcon } from '../config/icons.js'
 
 const TAU = Math.PI * 2
-const SHADES = { rec: '#f4695c', fn: '#ffa070', in: '#fb8a55', out: '#f97b45' }
+const SHADES = { rec: '#f4694c', fn: '#ffa070', in: '#fb8a55', out: '#f97b45' }
 
 /* The brain is one warm colour; the hovered agent lights up in its own colour. */
 export function brainColor(f, node) {
