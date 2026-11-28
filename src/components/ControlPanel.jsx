@@ -7,6 +7,7 @@ import SearchBox from './SearchBox.jsx'
 import Button from './ui/Button.jsx'
 import SegmentedControl from './ui/SegmentedControl.jsx'
 import Slider from './ui/Slider.jsx'
+import ResizablePanel from './ui/ResizablePanel.jsx'
 
 const LAYOUTS = [['brain', 'Brain'], ['hub', 'Hub'], ['force', 'Force'], ['circle', 'Circle'], ['hex', 'Hex'], ['rings', 'Rings']]
 const VIEWS = [['dept', 'Agents'], ['folders', 'Sections']]
@@ -40,6 +41,7 @@ export default function ControlPanel() {
   const layout = useBrainState((s) => s.layout)
   const running = useBrainState((s) => s.running)
   const settings = useBrainState((s) => s.settings)
+  const tall = useBrainState((s) => s.panels.menu.height !== null)
   useShortcuts(searchRef)
 
   return (
@@ -53,10 +55,15 @@ export default function ControlPanel() {
         ≡ MENU
       </button>
 
-      <Box
-        as="aside"
-        className={`fixed top-15 right-4 z-4 max-h-[calc(100dvh-170px)] w-80 overflow-auto p-4 text-[14.5px] max-md:top-28 max-md:left-3 max-md:max-h-[calc(100dvh-128px)] max-md:w-auto ${open ? '' : 'hidden'}`}
+      {/* hidden rather than removed, so the search box can still be focused by its shortcut */}
+      <ResizablePanel
+        id="menu"
+        corner="bottom-left"
+        label="Resize Menu"
+        // a height the user chose may go further down than the automatic one
+        className={`fixed top-15 right-4 z-7 max-md:top-28 max-md:left-3 max-md:max-h-[calc(100dvh-128px)] ${tall ? 'max-h-[calc(100dvh-72px)]' : 'max-h-[calc(100dvh-170px)]'} ${open ? '' : 'hidden!'}`}
       >
+        <Box as="aside" className="min-h-0 flex-1 overflow-auto p-4 pb-6 text-[14.5px]">
         <SearchBox inputRef={searchRef} />
 
         <Label>Layout</Label>
@@ -94,8 +101,10 @@ export default function ControlPanel() {
           <Button className="flex-1" onClick={() => actions.setAllCollapsed(false)}>Expand all</Button>
           <Button className="flex-1" onClick={() => actions.setAllCollapsed(true)}>Collapse all</Button>
         </div>
+        <Button className="mt-1.5 w-full" onClick={actions.resetSizes}>Reset panel sizes</Button>
         <Button className="mt-1.5 w-full border-accent! text-accent" onClick={actions.bake}>Bake settings</Button>
-      </Box>
+        </Box>
+      </ResizablePanel>
     </>
   )
 }

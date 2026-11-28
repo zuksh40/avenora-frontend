@@ -1,0 +1,28 @@
+{
+  "dock": {
+    "minScreen": 1024
+  },
+  "widgets": [
+    {
+      "id": "approvals",
+      "title": "Approvals",
+      "icon": "LuClipboardCheck",
+      "emptyText": "Nothing is waiting for your approval.",
+      "badgeClass": "bg-accent text-[#0b0c12]",
+      "open": true
+    },
+    {
+      "id": "alerts",
+      "title": "Alerts",
+      "icon": "LuTriangleAlert",
+      "emptyText": "No open Guardian alerts.",
+      "badgeClass": "bg-red-500 text-white",
+      "open": true
+    }
+  ],
+  "severity": {
+    "high": { "rank": 0, "label": "HIGH", "className": "bg-red-500 text-white" },
+    "medium": { "rank": 1, "label": "MEDIUM", "className": "bg-amber-500 text-[#0b0c12]" },
+    "low": { "rank": 2, "label": "LOW", "className": "bg-yellow-200 text-[#0b0c12]" }
+  }
+}

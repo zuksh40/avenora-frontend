@@ -29,7 +29,7 @@ export default function AgentSwitcher() {
   return (
     <nav
       aria-label="Switch agent"
-      className={`pointer-events-none fixed bottom-7 left-113 z-6 flex justify-center max-md:right-0 max-md:left-0 ${panelOpen ? 'right-86' : 'right-0'}`}
+      className={`pointer-events-none fixed bottom-7 left-[calc(var(--drawer-width)+32px)] z-6 flex justify-center max-md:right-0 max-md:left-0 ${panelOpen ? 'right-[calc(var(--menu-width)+24px)]' : 'right-0'}`}
     >
       <div className="pointer-events-auto flex w-96 max-w-[calc(100vw-24px)] items-center gap-2 rounded-full border border-white/35 bg-panel p-1.5 backdrop-blur-md">
         <Arrow label="Previous agent" path="M15 5l-7 7 7 7" onClick={() => actions.stepAgent(-1)} />

@@ -1,0 +1,12 @@
+{
+  "panels": {
+    "approvals": { "width": 320, "height": null, "minScale": 0.85, "maxScale": 1.7 },
+    "alerts": { "width": 320, "height": null, "minScale": 0.85, "maxScale": 1.7 },
+    "feed": { "width": 320, "height": 142, "minScale": 0.85, "maxScale": 1.7 },
+    "menu": { "width": 320, "height": null, "minScale": 0.85, "maxScale": 1.5 },
+    "drawer": { "width": 420, "height": null, "minScale": 0.85, "maxScale": 1.5 }
+  },
+  "maxScreenShare": 0.45,
+  "height": { "min": 110, "max": 1400 },
+  "keyboardStep": 16
+}

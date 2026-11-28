@@ -16,7 +16,7 @@ export default function Funnel() {
 
   /* Sits to the right of the event feed so the two never overlap. */
   return (
-    <div className="pointer-events-none fixed right-4 bottom-8.5 left-115 z-6 flex justify-center max-[1280px]:hidden">
+    <div className="pointer-events-none fixed right-4 bottom-8.5 left-[calc(var(--left-width)+32px)] z-6 flex justify-center max-[1280px]:hidden">
       <Box className="pointer-events-auto relative w-full max-w-240 px-2 py-1.5">
         {selected !== null && <StageDetails index={selected} steps={steps} isWorst={selected === worst} onClose={() => setSelected(null)} />}
 

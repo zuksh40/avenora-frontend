@@ -1,5 +1,6 @@
 /* The engine: owns the graph, camera, simulation and render loop.
    React only talks to it through `actions` and reads `store`. */
+import INBOX from '../config/inbox-widgets.json'
 import { FLOWS, FLOW_TYPES } from '../data/flows.js'
 import { DECISIONS } from '../data/scenarios.js'
 import { createForces } from './forces.js'
@@ -12,11 +13,13 @@ import { findMatches, rankResults } from './search.js'
 import { render } from './renderer.js'
 import { bakeSettings, loadSettings } from './settings.js'
 import { createSimulation } from './simulation.js'
+import { applyWidths, clampHeight, clampWidth, leftWidth, loadSizes, panelsFor, saveSizes } from './sizes.js'
 import { createStore } from './store.js'
 
-const FEED_LIMIT = 4
-const FOCUS_DRAWER_WIDTH = 452
-const PANEL_WIDTH = 344
+const FEED_LIMIT = 30 // how many show depends on the height of the event stream panel
+// room taken by a panel = its width plus these margins
+const DRAWER_GAP = 32
+const PANEL_GAP = 24
 const WIDE_SCREEN = 1500
 const MAX_FOCUS_ZOOM = 3.5
 const NARROW_SCREEN = 760
@@ -55,13 +58,19 @@ export function createBrain() {
   let itemId = 0
   let alertCounts = {}
   let running = true
+  let sizes = loadSizes() // only what the user changed
+  const currentPanels = () => panelsFor(sizes, screen.width, screen.width <= NARROW_SCREEN)
+  const startPanels = currentPanels()
+  applyWidths(startPanels)
 
   const store = createStore({
+    panels: startPanels,
     settings: { ...settings },
     layout: scene.layout,
     focusId: null,
-    sidePanel: window.innerWidth > NARROW_SCREEN ? 'menu' : null, // 'menu' | 'inbox' | null
-    inboxTab: 'approvals',
+    sidePanel: window.innerWidth > NARROW_SCREEN ? 'menu' : null, // 'menu' | null
+    // smaller screens start with the widgets folded so they don't hide the graph
+    widgetsOpen: Object.fromEntries(INBOX.widgets.map((w) => [w.id, w.open && window.innerWidth >= INBOX.dock.minScreen])),
     approvals: [],
     alerts: [],
     lastActivity: {},
@@ -155,11 +164,40 @@ export function createBrain() {
     flyTarget = null
   }
 
-  const panelWidth = () => (store.get().sidePanel && screen.width > NARROW_SCREEN ? PANEL_WIDTH : 0)
+  const panelWidth = () => (store.get().sidePanel && screen.width > NARROW_SCREEN ? store.get().panels.menu.width + PANEL_GAP : 0)
+  const drawerSpace = () => store.get().panels.drawer.width + DRAWER_GAP
+
+  function refreshPanels() {
+    const panels = currentPanels()
+    applyWidths(panels)
+    store.set({ panels })
+  }
+
+  function updateSizes(next) {
+    sizes = next
+    saveSizes(sizes)
+    refreshPanels()
+  }
+
+  /* `size` holds a new width, height or both, in screen pixels */
+  function resizePanel(id, { width, height }) {
+    const next = { ...sizes[id] }
+    if (width !== undefined) next.width = clampWidth(id, width, screen.width)
+    if (height !== undefined) next.height = clampHeight(height)
+    updateSizes({ ...sizes, [id]: next })
+  }
+
+  function resetPanel(id) {
+    const { [id]: _removed, ...rest } = sizes
+    updateSizes(rest)
+  }
+
+  const resetSizes = () => updateSizes({})
 
   function fitTarget() {
     const inFocus = scene.layout === 'focus'
-    const left = inFocus ? FOCUS_DRAWER_WIDTH : 0
+    const dockSpace = screen.width >= INBOX.dock.minScreen ? leftWidth(store.get().panels) + PANEL_GAP : 0
+    const left = inFocus ? drawerSpace() : dockSpace
     const right = inFocus || scene.layout === 'brain' ? panelWidth() : 0
     const top = screen.width >= KPI_SCREEN ? 88 : 60
     const bottom = scene.layout === 'force' ? 20 : 144
@@ -238,9 +276,9 @@ export function createBrain() {
     scene.pinned = node
     autoFit = false
     const k = clamp(view.k, 1.8, 2.4)
-    const free = screen.width - FOCUS_DRAWER_WIDTH - panelWidth()
+    const free = screen.width - drawerSpace() - panelWidth()
     // aim at the target position: nodes may still be animating towards it
-    flyTarget = { k, x: FOCUS_DRAWER_WIDTH + free / 2 - node.bx * k, y: screen.height / 2 - node.by * k }
+    flyTarget = { k, x: drawerSpace() + free / 2 - node.bx * k, y: screen.height / 2 - node.by * k }
   }
 
   /* Opens a search result: its agent first, then zooms to the exact item. */
@@ -300,11 +338,20 @@ export function createBrain() {
       })
     },
     openResult,
+    resizePanel,
+    resetPanel,
+    resetSizes,
     setSidePanel(sidePanel) {
       store.set({ sidePanel })
     },
-    openInbox(inboxTab) {
-      store.set({ sidePanel: 'inbox', inboxTab })
+    toggleWidget(id) {
+      const { widgetsOpen } = store.get()
+      store.set({ widgetsOpen: { ...widgetsOpen, [id]: !widgetsOpen[id] } })
+    },
+    openWidget(id) {
+      exitFocus() // the dock is hidden while an agent is open
+      store.set({ widgetsOpen: { ...store.get().widgetsOpen, [id]: true } })
+      if (screen.width <= NARROW_SCREEN) store.set({ sidePanel: null })
     },
     resolveApproval(id, approved) {
       const item = store.get().approvals.find((a) => a.id === id)
@@ -424,6 +471,7 @@ export function createBrain() {
       screen.height = window.innerHeight
       canvas.width = Math.floor(screen.width * screen.dpr)
       canvas.height = Math.floor(screen.height * screen.dpr)
+      refreshPanels()
       autoFit = true
     }
     resize()

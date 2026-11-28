@@ -39,9 +39,9 @@ function ApprovalCard({ item }) {
   )
 }
 
-export default function ApprovalList() {
+export default function ApprovalList({ emptyText }) {
   const approvals = useBrainState((s) => s.approvals)
-  if (!approvals.length) return <Empty>Nothing is waiting for your approval.</Empty>
+  if (!approvals.length) return <Empty>{emptyText}</Empty>
 
   return (
     <ul className="flex flex-col gap-2">
