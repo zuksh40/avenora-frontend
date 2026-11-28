@@ -1,0 +1,35 @@
+/* Only design tokens and keyframes live here — all styling is done with Tailwind classes. */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-bg: #05060a;
+  --color-ink: #e7e9f3;
+  --color-mute: #8a90a8;
+  --color-soft: #b9bdd2;
+  --color-body: #c9cde0;
+  --color-dim: #5d6279;
+  --color-accent: #fb923c;
+  --color-live: #34d399;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-panel: rgb(13 15 23 / 0.86);
+  --color-field: #0a0b11;
+  --color-card: #0d0f17;
+  --color-hover: #12141f;
+
+  --animate-blink: blink 1.4s infinite;
+  --animate-rise: rise 0.35s;
+
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
