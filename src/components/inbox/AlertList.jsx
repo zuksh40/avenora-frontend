@@ -1,18 +1,15 @@
+import CONFIG from '../../config/inbox-widgets.json'
 import { useBrain, useBrainState } from '../../hooks/useBrain.js'
 import AgentIcon from '../ui/AgentIcon.jsx'
 import { shortName } from '../drawer/shortName.js'
 import Empty from './Empty.jsx'
 
-const SEVERITY = {
-  high: { rank: 0, label: 'HIGH', className: 'bg-red-500 text-white' },
-  medium: { rank: 1, label: 'MEDIUM', className: 'bg-amber-500 text-[#0b0c12]' },
-  low: { rank: 2, label: 'LOW', className: 'bg-yellow-200 text-[#0b0c12]' },
-}
+const SEVERITY = CONFIG.severity
 
-export default function AlertList() {
+export default function AlertList({ emptyText }) {
   const { actions, graph } = useBrain()
   const alerts = useBrainState((s) => s.alerts)
-  if (!alerts.length) return <Empty>No open Guardian alerts.</Empty>
+  if (!alerts.length) return <Empty>{emptyText}</Empty>
 
   const sorted = [...alerts].sort((a, b) => SEVERITY[a.severity].rank - SEVERITY[b.severity].rank)
 

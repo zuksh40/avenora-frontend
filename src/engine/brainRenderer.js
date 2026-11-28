@@ -1,5 +1,7 @@
 /* Drawing that only the "Brain" layout needs. */
-import { AGENT_ICONS } from '../data/icons.js'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { agentIcon } from '../config/icons.js'
 
 const TAU = Math.PI * 2
 const SHADES = { rec: '#f4694c', fn: '#ffa070', in: '#fb8a55', out: '#f97b45' }
@@ -79,17 +81,22 @@ export function drawBrainWeb(f, { ringRadius, coreRadius }) {
 
 const cache = new Map()
 
+/* The canvas can't render React components, so each icon becomes an SVG image once per colour. */
+function iconImage(id, color) {
+  const key = `${id} ${color}`
+  if (!cache.has(key)) {
+    const svg = renderToStaticMarkup(createElement(agentIcon(id), { xmlns: 'http://www.w3.org/2000/svg', size: 96, color }))
+    const image = new Image()
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    cache.set(key, image)
+  }
+  return cache.get(key)
+}
+
 function drawIcon(ctx, id, x, y, size, color) {
-  if (!cache.has(id)) cache.set(id, new Path2D(AGENT_ICONS[id]))
-  ctx.save()
-  ctx.translate(x - size / 2, y - size / 2)
-  ctx.scale(size / 24, size / 24)
-  ctx.lineWidth = 2
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = color
-  ctx.stroke(cache.get(id))
-  ctx.restore()
+  const image = iconImage(id, color)
+  // it loads almost instantly; until then the badge is just empty for a frame
+  if (image.complete && image.naturalWidth) ctx.drawImage(image, x - size / 2, y - size / 2, size, size)
 }
 
 /* The conductor is the white core; every other agent is a badge on the ring. */

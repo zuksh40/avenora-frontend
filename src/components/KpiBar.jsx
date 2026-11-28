@@ -28,12 +28,12 @@ export default function KpiBar() {
   const panelOpen = useBrainState((s) => s.sidePanel !== null)
 
   return (
-    <div className={`pointer-events-none fixed top-3 left-120 z-3 flex justify-center max-[1180px]:hidden ${panelOpen ? 'right-86' : 'right-60'}`}>
+    <div className={`pointer-events-none fixed top-3 left-120 z-3 flex justify-center max-[1180px]:hidden ${panelOpen ? 'right-[calc(var(--menu-width)+24px)]' : 'right-32'}`}>
       <div className="flex w-full max-w-170 gap-2">
         <Tile label="Total leads" value={leads.toLocaleString()} />
         <Tile label="Lead → contract" value={`${((contracts / leads) * 100).toFixed(1)}%`} />
-        <Tile label="Pending approvals" value={approvals} tone={approvals ? 'text-accent' : ''} onClick={() => actions.openInbox('approvals')} />
-        <Tile label="Open alerts" value={alerts} tone={alerts ? 'text-red-400' : ''} onClick={() => actions.openInbox('alerts')} />
+        <Tile label="Pending approvals" value={approvals} tone={approvals ? 'text-accent' : ''} onClick={() => actions.openWidget('approvals')} />
+        <Tile label="Open alerts" value={alerts} tone={alerts ? 'text-red-400' : ''} onClick={() => actions.openWidget('alerts')} />
       </div>
     </div>
   )

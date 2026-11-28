@@ -1,0 +1,11 @@
+{
+  "conductor": "LuWorkflow",
+  "marketing": "LuMegaphone",
+  "sales": "LuTrendingUp",
+  "inventory": "LuBuilding2",
+  "ops": "LuCalendarCheck",
+  "finance": "LuReceipt",
+  "cx": "LuHeadset",
+  "headai": "LuBrain",
+  "guardian": "LuShieldCheck"
+}
